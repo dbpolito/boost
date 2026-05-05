@@ -177,7 +177,9 @@ test('output buffering discards stray stdout during tool execution', function ()
 test('buildCommand preserves absolute paths with spaces', function (): void {
     config(['boost.executable_paths.php' => '/Applications/Some App/bin/php']);
 
-    $executor = new ToolExecutor;
+    $executor = Mockery::mock(ToolExecutor::class)->makePartial()
+        ->shouldAllowMockingProtectedMethods();
+    $executor->shouldReceive('runningInCli')->andReturnFalse();
 
     $reflection = new ReflectionClass($executor);
     $method = $reflection->getMethod('buildCommand');
@@ -190,7 +192,9 @@ test('buildCommand preserves absolute paths with spaces', function (): void {
 test('buildCommand splits multi-token wrapper commands', function (): void {
     config(['boost.executable_paths.php' => 'herd php']);
 
-    $executor = new ToolExecutor;
+    $executor = Mockery::mock(ToolExecutor::class)->makePartial()
+        ->shouldAllowMockingProtectedMethods();
+    $executor->shouldReceive('runningInCli')->andReturnFalse();
 
     $reflection = new ReflectionClass($executor);
     $method = $reflection->getMethod('buildCommand');
@@ -199,6 +203,21 @@ test('buildCommand splits multi-token wrapper commands', function (): void {
 
     expect($command[0])->toBe('herd')
         ->and($command[1])->toBe('php');
+});
+
+test('buildCommand ignores configured PHP wrappers for cli subprocesses', function (): void {
+    config(['boost.executable_paths.php' => 'docker compose exec app php']);
+
+    $executor = Mockery::mock(ToolExecutor::class)->makePartial()
+        ->shouldAllowMockingProtectedMethods();
+    $executor->shouldReceive('runningInCli')->andReturnTrue();
+
+    $reflection = new ReflectionClass($executor);
+    $method = $reflection->getMethod('buildCommand');
+
+    $command = $method->invoke($executor, 'SomeTool', []);
+
+    expect($command[0])->toBe(PHP_BINARY);
 });
 
 test('buildCommand uses PHP_BINARY when no config is set', function (): void {

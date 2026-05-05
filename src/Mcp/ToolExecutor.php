@@ -125,7 +125,10 @@ class ToolExecutor
      */
     protected function buildCommand(string $toolClass, array $arguments): array
     {
-        $phpBinary = config('boost.executable_paths.php') ?? PHP_BINARY;
+        $phpBinary = $this->runningInCli()
+            ? PHP_BINARY
+            : (config('boost.executable_paths.php') ?? 'php');
+
         $normalized = CommandNormalizer::normalize($phpBinary);
 
         return [
@@ -136,5 +139,10 @@ class ToolExecutor
             $toolClass,
             base64_encode(json_encode($arguments)),
         ];
+    }
+
+    protected function runningInCli(): bool
+    {
+        return PHP_SAPI === 'cli';
     }
 }
